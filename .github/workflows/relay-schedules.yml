@@ -30,7 +30,7 @@ jobs:
           echo "::add-mask::$jwt"
           printf '%s' "$jwt" | node -e '
             const token = require("node:fs").readFileSync(0, "utf8");
-            const [header, payload] = token.split(".").map(part => JSON.parse(Buffer.from(part, "base64url")));
+            const [header, payload] = token.split(".").slice(0, 2).map(part => JSON.parse(Buffer.from(part, "base64url")));
             const now = Date.now() / 1000;
             console.log(JSON.stringify({
               algorithm: header.alg === "RS256",
