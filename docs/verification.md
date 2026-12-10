@@ -36,10 +36,10 @@ The clean-session browser journey starts from the workspace, edits the fixture t
 | Discord | Fixture-tested only | Configure a designated webhook and verify one message and a redacted provider receipt. |
 | Scheduled deployment | Local Worker verified | Activate a cadence and verify receipt delivery with the browser closed on an authorized Cloudflare deployment. |
 
-The public Site deployment served the homepage, client assets, and database-backed guest API. A public preview with Monday in place of Friday returned the three updated destination payloads. The platform sign-in route returned an authorization redirect. Guest attempts to publish or start real delivery were denied, including a request with forged platform identity headers. The signed-in workflow was exercised with a local test identity. Hosted account verification requires completing the external sign-in flow.
+Chromium loaded the public Site, found the account and Discord setup controls, and ran a database-backed guest preview. The hosted API also served the homepage and client assets. A public preview with Monday in place of Friday returned the three updated destination payloads. The platform sign-in route returned an authorization redirect. Guest attempts to publish or start real delivery were denied, including a request with forged platform identity headers. The signed-in workflow was exercised with a local test identity. Hosted account verification requires completing the external sign-in flow.
 
 Google tester accounts, a designated Discord test webhook, and a Workers AI account were unavailable for live provider receipts. The public deployment uses the built-in recap and exposes Discord setup for signed-in users. [Live website](https://relay-workflow-studio.aridpin2.chatgpt.site/)
 
 ## Screenshots
 
-[Workspace](screenshots/workspace.png) · [Builder and selected AI step](screenshots/builder.png) · [Destination preview](screenshots/destination-preview.png) · [Partial Gmail failure](screenshots/partial-failure.png) · [Mobile workspace](screenshots/mobile-workspace.png) · [Mobile settings](screenshots/mobile-settings.png)
+[Public workspace](screenshots/live-workspace.png) · [Local workspace](screenshots/workspace.png) · [Builder and selected AI step](screenshots/builder.png) · [Destination preview](screenshots/destination-preview.png) · [Partial Gmail failure](screenshots/partial-failure.png) · [Mobile workspace](screenshots/mobile-workspace.png) · [Mobile settings](screenshots/mobile-settings.png)

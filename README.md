@@ -4,7 +4,7 @@ Relay is a visual workflow studio for work you repeat. Start with meeting notes,
 
 **[Open the live Relay website](https://relay-workflow-studio.aridpin2.chatgpt.site/)**
 
-![Relay workspace](docs/screenshots/workspace.png)
+![Relay’s public workspace](docs/screenshots/live-workspace.png)
 
 ## Try it in two minutes
 

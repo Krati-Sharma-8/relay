@@ -29,4 +29,4 @@ jobs:
             "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=$audience" | jq -er '.value')
           echo "::add-mask::$jwt"
           curl --silent --show-error --fail-with-body --max-time 120 \
-            -X POST -H "Authorization: Bearer $jwt" "$RELAY_SCHEDULER_URL"
+            -X POST -H "X-Relay-Scheduler-Token: $jwt" "$RELAY_SCHEDULER_URL"
