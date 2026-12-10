@@ -37,17 +37,17 @@ export function Empty({ icon: Icon = GitBranch, title, text, button, onClick }: 
   return <div className="empty"><span className="empty-icon"><Icon size={22} /></span><div><h3>{title}</h3><p>{text}</p></div>{button && <button className="button secondary" onClick={onClick}><Plus size={16} />{button}</button>}</div>;
 }
 export const timeLabel = (time?: number | string) => time ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(time)) : '—';
-export function Sidebar({ view, go, owner, fixtureOwner, onLogin, onLogout }: {
-  view: View; go: (view: View) => void; owner: boolean; fixtureOwner: boolean; onLogin: () => void; onLogout: () => void;
+export function Sidebar({ view, go, owner, fixtureOwner, siteAuth, onLogin, onLogout }: {
+  view: View; go: (view: View) => void; owner: boolean; fixtureOwner: boolean; siteAuth: boolean; onLogin: () => void; onLogout: () => void;
 }) {
   return <aside className="sidebar">
     <Brand onClick={() => go('workflows')} />
-    <div className="sidebar-workspace"><span className="workspace-mark">R</span><div><strong>Relay Studio</strong><small>{owner ? 'Owner workspace' : 'Demo workspace'}</small></div><ChevronRight size={15} /></div>
+    <div className="sidebar-workspace"><span className="workspace-mark">R</span><div><strong>Relay Studio</strong><small>{owner ? 'Private workspace' : 'Guest workspace'}</small></div><ChevronRight size={15} /></div>
     <div className="nav-section">WORKSPACE</div>
     <nav aria-label="Workspace">{navItems.map(({ key, name, Icon }) => <button key={key} className={view === key ? 'nav-item active' : 'nav-item'} onClick={() => go(key)}><Icon size={18} /><span>{name}</span></button>)}</nav>
     <div className="sidebar-bottom">
       <button className="workspace-user" onClick={owner ? onLogout : onLogin}>
-        <span className="avatar">{owner ? 'O' : 'G'}</span><span><strong>{owner ? 'Owner' : 'Guest'}</strong><small>{owner ? 'Sign out' : fixtureOwner ? 'Open test workspace' : 'Owner sign in'}</small></span><ChevronRight size={15} />
+        <span className="avatar">{owner ? 'O' : 'G'}</span><span><strong>{owner ? 'My account' : 'Guest'}</strong><small>{owner ? 'Sign out' : fixtureOwner ? 'Open test workspace' : siteAuth ? 'Sign in or create account' : 'Owner sign in'}</small></span><ChevronRight size={15} />
       </button>
     </div>
   </aside>;

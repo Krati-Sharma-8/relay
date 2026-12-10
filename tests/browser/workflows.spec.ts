@@ -271,3 +271,29 @@ test('server-side controlled cron dedupes ticks, keeps a published snapshot and 
   runs = await (await request.get('/api/runs')).json();
   expect(runs.filter((r: Run) => r.workflow === workflow.id)).toHaveLength(2);
 });
+
+test('signed-in draft and template storage survives a new browser session and stays scoped', async ({ request, playwright }) => {
+  const signIn = async (context: APIRequestContext) => {
+    await context.get('/api/session');
+    expect((await context.post('/api/session', { data: { token: 'relay-test-account' } })).ok()).toBeTruthy();
+  };
+  await signIn(request);
+  const graph = clone(0);
+  graph.name = 'Cross-device draft';
+  expect((await request.put(`/api/workflows/${graph.id}/draft`, { data: { graph } })).ok()).toBeTruthy();
+  const template = clone(0);
+  template.name = 'My saved template';
+  expect((await request.put(`/api/workflows/${template.id}/draft`, { data: { graph: template, template: true } })).ok()).toBeTruthy();
+  const otherDevice = await playwright.request.newContext({ baseURL: 'http://127.0.0.1:4173' });
+  try {
+    await otherDevice.get('/api/session');
+    expect((await otherDevice.get('/api/workflows')).status()).toBe(403);
+    await owner(otherDevice);
+    expect(await (await otherDevice.get('/api/workflows')).json()).toEqual([]);
+    await signIn(otherDevice);
+    const saved = await (await otherDevice.get('/api/workflows')).json();
+    expect(saved).toEqual(expect.arrayContaining([
+      expect.objectContaining({ graph, template: false }), expect.objectContaining({ graph: template, template: true }),
+    ]));
+  } finally { await otherDevice.dispose(); }
+});

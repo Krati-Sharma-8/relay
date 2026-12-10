@@ -3,9 +3,12 @@ import { localClock, sheetText } from './schedule';
 
 export interface Env {
   DB: D1Database;
-  ASSETS: Fetcher;
-  AI: { run: (model: string, input: object) => Promise<{ response?: string }> };
+  ASSETS?: Fetcher;
+  AI?: { run: (model: string, input: object) => Promise<{ response?: string }> };
   PROVIDER_MODE?: string;
+  AUTH_MODE?: string;
+  PUBLIC_ORIGIN?: string;
+  SCHEDULER_REPOSITORY_ID?: string;
   ALLOW_FIXTURE_OWNER?: string;
   OWNER_ACCESS_TOKEN?: string;
   SECRETS_KEY?: string;
@@ -26,6 +29,8 @@ export interface Env {
 }
 export const bounded = (value: string | undefined, fallback: number, max = fallback) => Math.min(max, Math.max(0, Number.isFinite(Number(value)) ? Math.floor(Number(value)) : fallback));
 export const inputLimit = (env: Env) => bounded(env.MAX_INPUT_CHARS, 12000);
+export const fixtureMode = (env: Env) => !env.PROVIDER_MODE || env.PROVIDER_MODE === 'fixture';
+export const modelEnabled = (env: Env) => env.PROVIDER_MODE === 'live' && !!env.AI;
 export const aiModel = '@cf/meta/llama-3.1-8b-instruct-fp8-fast';
 export class ProviderError extends Error {
   constructor(message: string, readonly unknown = false) { super(message); }
@@ -84,6 +89,13 @@ async function providerFetch(url: string, init: RequestInit, label: string, writ
   }
   return response;
 }
+export async function checkDiscordWebhook(webhook: string, fetcher = fetch) {
+  if (!validWebhook(webhook)) throw new ProviderError('Enter a valid Discord webhook URL.');
+  const response = await providerFetch(webhook, { method: 'GET' }, 'Discord webhook', false, fetcher);
+  const details = await response.json<{ id?: unknown; channel_id?: unknown }>().catch(() => ({} as { id?: unknown; channel_id?: unknown }));
+  if (typeof details.id !== 'string' || typeof details.channel_id !== 'string') throw new ProviderError('Discord did not return a channel for this webhook.');
+}
+
 export async function tokenExchange(env: Env, fields: Record<string, string>, fetcher = fetch) {
   if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) throw new ProviderError('Google OAuth has not been configured.');
   const response = await providerFetch('https://oauth2.googleapis.com/token', {
@@ -112,7 +124,7 @@ export async function sheetTabs(env: Env, workspace: string, resource: string) {
 }
 
 export async function readiness(env: Env, workspace: string, nodes: Step[], checkToken = false) {
-  if (env.PROVIDER_MODE !== 'live') return;
+  if (fixtureMode(env)) return;
   const needed = new Set<Provider>();
   for (const node of nodes) {
     if (['doc', 'rows', 'append'].includes(node.type)) {
@@ -172,7 +184,7 @@ export async function executeStep(options: {
   const { env, workspace, run, node, values, input, mode, now, zone, fetcher = fetch } = options;
   const { type, config } = node;
   const live = mode === 'live';
-  const actual = live && env.PROVIDER_MODE === 'live';
+  const actual = live && !fixtureMode(env);
   const origin = !live ? 'Preview · zero writes' : actual ? 'Provider' : 'Fixture';
   const body = values.body ?? '';
   const output = (value: string, receipt?: Record<string, string>) => result(node, { text: value }, receipt);
@@ -209,9 +221,9 @@ export async function executeStep(options: {
     }
     case 'ai': {
       const source = (values.text ?? '').slice(0, inputLimit(env));
-      if (env.PROVIDER_MODE !== 'live') return output(fixtureText(source, config.preset, config.prompt ?? ''), { mode: 'Deterministic fixture output' });
+      if (!modelEnabled(env)) return output(fixtureText(source, config.preset, config.prompt ?? ''), { mode: fixtureMode(env) ? 'Deterministic fixture output' : 'Built-in recap' });
       try {
-        const response = await env.AI.run(aiModel, {
+        const response = await env.AI!.run(aiModel, {
           messages: [{ role: 'system', content: `${config.preset === 'Refine' ? 'Refine only the supplied text.' : 'Summarize only the supplied text.'} ${config.prompt ?? ''}` }, { role: 'user', content: source }],
           max_tokens: bounded(env.AI_OUTPUT_TOKENS, 450),
         });
@@ -225,13 +237,13 @@ export async function executeStep(options: {
       const title = values.title || config.title || node.label;
       const id = `${run}-${node.id}`;
       if (live) await env.DB.prepare('INSERT OR IGNORE INTO notes VALUES (?, ?, ?, ?, ?, ?)').bind(id, workspace, run, title, body, now.getTime()).run();
-      return output(body, receipt('Relay Notes', { title, ...(live ? { note: id } : { body }) }));
+      return output(body, receipt('Relay Notes', { ...(live && actual ? { mode: 'Saved in Relay' } : {}), title, ...(live ? { note: id } : { body }) }));
     }
     case 'discord': {
       if (body.length > 2000 && live) throw new ProviderError('Discord messages must be 2,000 characters or fewer. Shorten the channel formatter.');
       if (!actual) return output(body, receipt(config.alias || 'Sample Discord channel', live ? { reference: `fixture-${node.id}` } : { body }));
       const saved = await connection(env, workspace, 'discord');
-      if (!saved?.webhook || !validWebhook(saved.webhook)) throw new ProviderError('Reconnect the Discord webhook and retry.');
+      if (!saved?.webhook || !validWebhook(saved.webhook)) throw new ProviderError('Open Connections and save a Discord webhook, then retry this step.');
       const response = await providerFetch(`${saved.webhook}?wait=true`, {
         method: 'POST', headers: jsonHeaders, body: JSON.stringify({ content: body, allowed_mentions: { parse: [] } }),
       }, 'Discord', true, fetcher);
@@ -251,7 +263,8 @@ export async function executeStep(options: {
         if (send && config.allowSend !== 'true') throw new ProviderError('Enable live sending for this recipient before retrying.');
         return output(body, receipt(destination, { reference: `fixture-${node.id}` }));
       }
-      if (!validEmail(config.to) || (send && config.allowSend !== 'true')) throw new ProviderError('Configure the recipient and authorize live sending.');
+      if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) throw new ProviderError('Gmail is unavailable until Google OAuth is configured for this deployment.');
+      if (!validEmail(config.to) || (send && config.allowSend !== 'true')) throw new ProviderError('Set a valid Gmail recipient. For sending, enable live send for this recipient.');
       const encodedSubject = `=?UTF-8?B?${base64(new TextEncoder().encode(subject))}?=`;
       const encodedBody = base64(new TextEncoder().encode(body)).match(/.{1,76}/g)?.join('\r\n') ?? '';
       const raw = base64(new TextEncoder().encode(`To: ${to}\r\nSubject: ${encodedSubject}\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${encodedBody}`))

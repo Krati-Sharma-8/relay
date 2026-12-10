@@ -13,7 +13,7 @@ if (!migrations || migrations.status !== 0) {
   process.exit(1);
 }
 const server = spawn(wrangler, ['dev', '--local', '--port', '4173', '--persist-to', state,
-  '--var', 'ALLOW_FIXTURE_OWNER:true', '--var', 'MAX_CONCURRENT_RUNS:3',
+  '--var', 'ALLOW_FIXTURE_OWNER:true', '--var', 'OWNER_ACCESS_TOKEN:relay-test-account', '--var', 'MAX_CONCURRENT_RUNS:3',
   '--var', 'SECRETS_KEY:cmVsYXktbG9jYWwtZml4dHVyZS1rZXktMzJiLXNhZmU='], options);
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => server.kill(signal));
 server.on('exit', code => {

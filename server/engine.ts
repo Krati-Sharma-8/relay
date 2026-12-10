@@ -1,5 +1,5 @@
 import { levels, mapping, ports, validation, type Fields, type Graph, type Run, type StepResult } from '../src/graph';
-import { bounded, executeStep, inputLimit, ProviderError, type Env } from './providers';
+import { bounded, executeStep, fixtureMode, inputLimit, modelEnabled, ProviderError, type Env } from './providers';
 
 type RunRow = { id: string; workspace: string; workflow: string; version: number | null; graph: string; mode: Run['mode']; input: string; state: string; created: number; error?: string };
 type StepRow = { node: string; state: StepResult['state']; output: string | null; receipt: string | null; error: string | null };
@@ -7,16 +7,21 @@ export class HttpError extends Error {
   constructor(message: string, readonly status = 400) { super(message); }
 }
 export const graphLimits = (env: Env, owner: boolean) => ({ nodes: bounded(env.MAX_NODES, 20), ai: owner ? bounded(env.MAX_AI_NODES, 3) : Math.min(1, bounded(env.MAX_AI_NODES, 3)) });
-export function checkedGraph(env: Env, graph: Graph, owner: boolean) {
-  if (!graph || !validId(graph.id) || typeof graph.name !== 'string' || !graph.name.trim() || graph.name.length > 100 || !Array.isArray(graph.nodes) || !Array.isArray(graph.edges)) throw new HttpError('The workflow data is incomplete.');
+export function draftGraph(env: Env, graph: Graph) {
+  if (!graph || !validId(graph.id) || typeof graph.name !== 'string' || graph.name.length > 100 || !Array.isArray(graph.nodes) || !Array.isArray(graph.edges)) throw new HttpError('The workflow data is incomplete.');
   const types = new Set(['form', 'doc', 'rows', 'ai', 'format', 'discord', 'gmail', 'note', 'result', 'append', 'schedule']);
   if (graph.nodes.length > 20 || graph.edges.length > 160 || graph.nodes.some(n =>
-    !n || !validId(n.id) || !types.has(n.type) || typeof n.label !== 'string' || !n.label.trim() || n.label.length > 80 ||
+    !n || !validId(n.id) || !types.has(n.type) || typeof n.label !== 'string' || n.label.length > 80 ||
     !Number.isFinite(n.x) || !Number.isFinite(n.y) || !n.config || typeof n.config !== 'object' ||
     Object.keys(n.config).length > 14 || Object.entries(n.config).some(([key, value]) =>
       !['fields', 'example', 'resource', 'transcript', 'tab', 'dateColumn', 'preset', 'prompt', 'template', 'alias', 'action', 'to', 'subject', 'allowSend', 'title', 'fixture'].includes(key) ||
       typeof value !== 'string' || value.length > (key === 'example' ? inputLimit(env) : 3_000),
     )) || graph.edges.some(e => !e || !['id','source','target','input','output'].every(key => typeof e[key as keyof typeof e] === 'string'))) throw new HttpError('The workflow contains an invalid step or connection.');
+  return graph;
+}
+export function checkedGraph(env: Env, graph: Graph, owner: boolean) {
+  draftGraph(env, graph);
+  if (!graph.name.trim() || graph.nodes.some(node => !node.label.trim())) throw new HttpError('Give the workflow and every step a name.');
   const errors = validation(graph, graphLimits(env, owner));
   if (errors.length) throw new HttpError(errors.join(' '));
   return graph;
@@ -38,7 +43,7 @@ function validateInputs(env: Env, graph: Graph, inputs: Fields) {
   return output;
 }
 export async function reserveAI(env: Env, workspace: string, owner: boolean, units: number, now: Date) {
-  if (!units) return true;
+  if (!units || (!fixtureMode(env) && !modelEnabled(env))) return true;
   const day = now.toISOString().slice(0, 10);
   const shared = bounded(env.AI_SHARED_DAILY, 30);
   const reserve = bounded(env.AI_OWNER_RESERVE, 8, shared);

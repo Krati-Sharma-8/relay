@@ -2,7 +2,7 @@ import { ArrowRight, CalendarClock, ChevronRight, FileText, GitBranch, LayoutGri
 import { templates, type Block, type Graph } from './graph';
 import { BlockIcon, Empty, RunTable, timeLabel, type RunSummary } from './ui';
 
-export type SavedWorkflow = { graph: Graph; saved: number; version?: number; next?: string };
+export type SavedWorkflow = { graph: Graph; saved: number; version?: number; next?: string; template?: boolean };
 const metrics = ['3 steps', '7 steps', '5 steps'];
 const art: Block[][] = [['form','ai','result'], ['ai','discord','gmail'], ['schedule','rows','discord']];
 
@@ -21,16 +21,17 @@ function HeroArt() {
     <Sparkles className="art-sparkle sparkle-one" size={19} /><Sparkles className="art-sparkle sparkle-two" size={13} />
   </div>;
 }
-export function Dashboard({ mode, remaining, saved, runs, open, start, openRun, templatesOnly, showTemplates, showRuns }: {
-  mode: string; remaining: number; saved: SavedWorkflow[]; runs: RunSummary[];
+export function Dashboard({ mode, remaining, saved, runs, open, start, openRun, templatesOnly, showTemplates, showRuns, signIn, error }: {
+  mode: string; remaining: number | null; saved: SavedWorkflow[]; runs: RunSummary[];
   open: (graph: Graph) => void; start: (key?: string) => void; openRun: (id: string) => void;
-  templatesOnly?: boolean; showTemplates: () => void; showRuns: () => void;
+  templatesOnly?: boolean; signIn?: () => void; error?: string; showTemplates: () => void; showRuns: () => void;
 }) {
   return <div className="dashboard">
     <header className="topbar"><div className="breadcrumb"><LayoutGrid size={16} /> Workspace <ChevronRight size={14} /><strong>{templatesOnly ? 'Templates' : 'My workflows'}</strong></div>
-      <span className="allowance"><Sparkles size={15} /> {remaining} {mode === 'fixture' ? 'fixture runs' : 'AI calls'} left today</span>
+      {signIn ? <button className="button secondary account-cta" onClick={signIn}>Sign in or create account</button> : <span className="allowance"><Sparkles size={15} /> {remaining === null ? 'Built-in recap' : `${remaining} ${mode === 'fixture' ? 'fixture runs' : 'AI calls'} left today`}</span>}
     </header>
     <main className="dashboard-content">
+      {error && <p className="error-box" role="alert">{error}</p>}
       <div className="page-title">
         <div><h1>{templatesOnly ? 'Workflow templates' : 'My workflows'}</h1><p>{templatesOnly ? 'Start with an editable workflow for your team.' : 'Build once, then run your team’s repeatable tasks from one workspace.'}</p></div>
         <button className="button primary" onClick={() => start()}><Plus size={18} /> New workflow</button>
@@ -50,6 +51,12 @@ export function Dashboard({ mode, remaining, saved, runs, open, start, openRun, 
           </button>)}
         </div>
       </section>
+      {templatesOnly && <section className="dashboard-section">
+        <div className="section-head"><div><h2>My templates</h2><p>Reusable copies saved in your workspace.</p></div></div>
+        {saved.some(row => row.template) ? <div className="table-card">{saved.filter(row => row.template).map(row =>
+          <button className="table-row template-row" key={row.graph.id} onClick={() => open(row.graph)}><span className="table-name"><span className="row-icon"><GitBranch size={16} /></span><span><strong>{row.graph.name}</strong><small>{row.graph.nodes.length} steps</small></span></span><ArrowRight size={16} /></button>
+        )}</div> : <Empty icon={GitBranch} title="No personal templates yet" text="Publish a workflow and choose Copy as template from its run form." />}
+      </section>}
       {!templatesOnly && <>
         <section className="dashboard-section saved-section">
           <div className="section-head"><div><h2>Saved workflows</h2><p>Reopen your drafts and published workflows.</p></div></div>

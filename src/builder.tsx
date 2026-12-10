@@ -82,9 +82,9 @@ interface GooglePickerBuilder {
   setCallback(v: (data: { action: string; docs?: { id: string }[] }) => void): this;
   build(): { setVisible(value: boolean): void };
 }
-function Settings({ node, graph, edit, connect, remove, duplicate, close, onError }: {
+function Settings({ node, graph, edit, connect, remove, duplicate, close, onError, openConnections }: {
   node: Step; graph: Graph; edit: (node: Step) => void; connect: (edge: Edge) => void;
-  remove: () => void; duplicate: () => void; close: () => void; onError: (message: string) => void;
+  remove: () => void; duplicate: () => void; close: () => void; onError: (message: string) => void; openConnections: () => void;
 }) {
   const options = ports(node);
   const config = node.config;
@@ -106,8 +106,12 @@ function Settings({ node, graph, edit, connect, remove, duplicate, close, onErro
       {node.type === 'ai' && <><label className="field"><span>Preset</span><select value={config.preset} onChange={e => edit({ ...node, config: { ...config, preset: e.target.value, prompt: e.target.value === 'Refine' ? 'Improve clarity while preserving the facts and tone.' : recapInstruction } })}><option>Summarize</option><option>Refine</option></select></label>{long('Instructions', 'prompt', 7)}</>}
       {node.type === 'format' && <>{long('Format string', 'template')}<div className="chips">{options.inputs.map(port =>
         <button key={port.key} className="chip" title={`Insert ${port.key}`} onClick={() => patch('template', `${config.template ?? ''}{{${port.key}}}`)}><Plus size={12} />{port.label}</button>)}</div></>}
-      {node.type === 'discord' && input('Channel alias', 'alias', 'Team updates')}
+      {node.type === 'discord' && <>
+        {input('Preview channel label', 'alias', 'Team updates', 'Published runs use the webhook saved in your workspace.')}
+        <button className="button secondary full" onClick={openConnections}>Configure Discord webhook</button>
+      </>}
       {node.type === 'gmail' && <>
+        <button className="button secondary full" onClick={openConnections}>Manage Gmail connection</button>
         <label className="field"><span>Gmail action</span><select value={config.action} onChange={e => edit({ ...node, label: e.target.value === 'send' ? 'Send email' : 'Create Gmail draft', config: { ...config, action: e.target.value, allowSend: 'false' } })}><option value="draft">Create draft</option><option value="send">Send email</option></select></label>
         <label className="field"><span>Recipient</span><input type="email" value={config.to ?? ''} placeholder="stakeholders@example.com" onChange={e => edit({ ...node, config: { ...config, to: e.target.value, allowSend: 'false' } })} /></label>
         {input('Default subject', 'subject', 'Meeting follow-up')}
@@ -115,6 +119,7 @@ function Settings({ node, graph, edit, connect, remove, duplicate, close, onErro
       </>}
       {node.type === 'note' && input('Default note title', 'title', 'Meeting recap')}
       {['doc','rows','append'].includes(node.type) && <>
+        <button className="text-button connection-link" onClick={openConnections}>Manage Google connection</button>
         <button className="button secondary full" onClick={() => selectGoogleFile(node.type, value => patch('resource', value)).catch(error => onError(error.message))}><ExternalLink size={15} /> Choose Google file</button>
         {input('Selected Google file ID', 'resource', 'Select a file or paste its ID')}
         {node.type === 'doc' && <label className="check-field"><input type="checkbox" checked={config.transcript === 'true'} onChange={e => edit({ ...node, label: e.target.checked ? 'Read transcript document' : 'Read Google Doc', config: { ...config, transcript: String(e.target.checked) } })} />Read transcript document</label>}
@@ -210,9 +215,9 @@ export function runValues(graph: Graph, values: Fields): Fields {
     return [key, values[key] ?? (index === 0 ? n.config.example ?? '' : '')];
   })));
 }
-export function Builder({ graph, viewer, published, update, save, publish, back, openForm, openSchedule, values, changeValues, startRun, run, busy, error, onError, onNote, requireOwner }: {
+export function Builder({ graph, viewer, published, update, save, publish, back, openForm, openSchedule, openConnections, values, changeValues, startRun, run, busy, error, onError, onNote, requireOwner }: {
   graph: Graph; viewer: Viewer; published: Published | null; update: (graph: Graph) => void; save: () => void;
-  publish: () => void; back: () => void; openForm: () => void; openSchedule: () => void; values: Fields;
+  publish: () => void; back: () => void; openForm: () => void; openSchedule: () => void; openConnections: () => void; values: Fields;
   changeValues: (key: string, value: string) => void; startRun: () => void; run: Run | null; busy: boolean;
   error: string; onError: (message: string) => void; onNote: (id: string) => void; requireOwner: () => void;
 }) {
@@ -348,7 +353,7 @@ export function Builder({ graph, viewer, published, update, save, publish, back,
         </div>}
       </main>
       {selectedNode && <Settings key={selectedNode.id} node={selectedNode} graph={graph} edit={edit} connect={connect} remove={() => remove(selectedNode.id)} duplicate={() => add(selectedNode.type, selectedNode)}
-        close={() => select(null)} onError={onError} />}
+        close={() => select(null)} onError={onError} openConnections={openConnections} />}
     </div>
     {error && !pane && <div className="builder-alert error-box" role="alert">{error}</div>}
   </div>;

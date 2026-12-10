@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { executeStep, putConnection, connection, validWebhook, type Env } from '../server/providers';
+import { checkDiscordWebhook, executeStep, putConnection, connection, validWebhook, type Env } from '../server/providers';
 import { fixture, newStep, type Block, type Config } from '../src/graph';
 
 const secrets = new Map<string, string>();
@@ -43,6 +43,13 @@ describe('provider contract', () => {
     expect(fake).not.toHaveBeenCalled();
     expect(writes).toEqual([]);
   });
+  it('verifies the Discord channel using a read-only webhook request', async () => {
+    fake.mockResolvedValueOnce(response({ id: 'webhook-123', channel_id: 'channel-123' }));
+    await expect(checkDiscordWebhook('https://discord.com/api/webhooks/12345/fixture-token', fake)).resolves.toBeUndefined();
+    expect(fake.mock.calls[0][1]?.method).toBe('GET');
+    await expect(checkDiscordWebhook('https://example.test/api/webhooks/12345/fixture-token', fake)).rejects.toThrow(/valid Discord/);
+    expect(fake).toHaveBeenCalledTimes(1);
+  });
   it('posts Discord messages with mention parsing disabled', async () => {
     fake.mockResolvedValueOnce(response({ id: 'full-id-019822' }));
     const result = await call('discord', {}, 'live', { body: '@everyone Hello', text: fixture });
@@ -75,7 +82,7 @@ describe('provider contract', () => {
     expect(fake.mock.calls[1][0]).toMatch(/\/drafts$/);
     const payload = JSON.parse(fake.mock.calls[1][1]!.body as string);
     expect(Buffer.from(payload.message.raw, 'base64url').toString()).toContain('To: stakeholders@example.com');
-    await expect(call('gmail', { action: 'send', to: 'stakeholders@example.com' })).rejects.toThrow(/authorize/);
+    await expect(call('gmail', { action: 'send', to: 'stakeholders@example.com' })).rejects.toThrow(/enable live send/);
     fake.mockResolvedValueOnce(response({ access_token: 'abc' })).mockResolvedValueOnce(response({ id: 'sent-id' }));
     await call('gmail', { action: 'send', allowSend: 'true', to: 'stakeholders@example.com' });
     expect(fake.mock.calls[3][0]).toMatch(/\/messages\/send$/);

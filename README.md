@@ -1,10 +1,28 @@
 # Relay
 
-Relay is a visual workflow studio for repeatable team tasks. Use a form, Google Doc or Sheet to start a workflow. Transform the input once, then route the result to Discord, Gmail, Google Sheets, Relay Notes or a copyable result.
+Relay is a visual workflow studio for work you repeat. Start with meeting notes, shape one recap for different destinations, and save the workflow to run again.
 
 ![Relay workspace](docs/screenshots/workspace.png)
 
-## Run locally
+## Try it in two minutes
+
+1. Choose **Try meeting follow-up** from the workspace.
+2. Open **Preview**, change Friday to Monday in the sample notes, and choose **Run preview**. You'll see the proposed Discord post, email draft, and note. Preview makes no deliveries.
+3. Choose **Sign in or create account** to get a private workspace via ChatGPT sign-in. **Save draft** keeps the workflow in your account. **Publish** creates a version you can run again.
+4. To try a published workflow without connecting any apps, pick **Meeting recap** from Templates, then publish and run its form. It shows a copyable recap. Add **Save note** to keep the result in Relay Notes.
+
+**My workflows** holds drafts and published workflows. **Run history** shows progress, results, and failed steps. In the published run form, **Copy as template** saves a reusable copy under **Templates → My templates**.
+
+## Connect a Discord channel
+
+1. In Relay, open **Connections** or select **Configure Discord webhook** on a Discord step.
+2. In the Discord channel you manage, open **Edit Channel → Integrations → Webhooks → New Webhook**. Copy its webhook URL.
+3. Back in Relay, enter a channel label and paste the URL. Choose **Save webhook**. Relay checks it with Discord before saving.
+4. Publish and open the **Run form**. Running the form delivers the message to your selected Discord channel and adds a receipt in **Run history**.
+
+Use the **Meeting follow-up** template to try different destinations. You can remove Gmail or another destination while editing. Steps with available destinations can finish even if another step fails. Find the failed step in **Run history** to retry it after connecting the destination.
+
+## Run Relay locally
 
 Use Node.js 24 and npm.
 
@@ -13,35 +31,16 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:3000. The startup command builds the frontend, applies the local D1 migrations, and runs the Worker with deterministic fixtures. It does not require external accounts or make outbound deliveries. Local Relay Notes and version history use the local D1 database. The browser keeps draft graphs and the latest saved draft positions.
+Open http://localhost:3000. The dev app starts with synthetic data and test connections. Use **Open test workspace** to test draft storage, publishing, retries and scheduling locally.
 
-### Try meeting follow-up
+## Technical overview
 
-1. Select **Try meeting follow-up** and click **AI recap** to highlight its three outgoing branches.
-2. Open **Preview**, replace Friday with Monday in the notes, and select **Run preview**. The Discord post, Gmail draft and note previews all reflect Monday.
-3. Select **Save draft**, then reload and reopen the workflow from **Saved workflows**.
-4. Select **Guest → Open test workspace** from the sidebar. Reopen the draft, select **Publish**, open **Run form**, and run the published version.
-5. Open the saved note from its receipt. Use **Run history** to see the version and per-step results.
-6. To see recovery, choose **Connections → Gmail fixture response → Reject draft**. Run the published form and inspect its partial failure. Change the response to **Accept draft**, then use **Retry step**. The original recap, Discord receipt and Relay note stay in place.
+- **Editor** uses React, TypeScript and React Flow. Steps have typed ports. A directed acyclic graph validator checks mappings and cycles before preview or publish.
+- **Execution** uses a Worker and D1. Run forms execute immutable published versions. Steps store progress and sanitized receipts. Retry claims preserve completed branches and require confirmation after ambiguous writes.
+- **Workspace and privacy** use the hosting platform’s sign-in to scope drafts, templates, runs, notes, and encrypted webhook settings to a stable user ID.
+- **Delivery** distinguishes write-free preview from published runs. Discord webhooks are verified and encrypted, Gmail sending is opt-in, and Sheets writes use literal values.
+- **Scheduling** supports timezone-aware weekday schedules with deduplication. On hosted deployments without native cron, a repository-scoped GitHub Actions identity can trigger due runs.
 
-[Builder](docs/screenshots/builder.png) · [Destination preview](docs/screenshots/destination-preview.png) · [Partial failure](docs/screenshots/partial-failure.png) · [Mobile workspace](docs/screenshots/mobile-workspace.png) · [Mobile settings](docs/screenshots/mobile-settings.png)
+Run `npm run check`, `npm test`, and `npm run test:browser` to exercise the release. Playwright uses an installed Chromium or its own Chromium download.
 
-### Make a workflow
-
-Add or drag steps onto the canvas. Drag between compatible ports or open a destination step and choose each upstream field under **Input mappings**. In a formatter, name the input fields and insert them with the field chips. Connect each required field before previewing or publishing. Use the ordered list and step settings on narrow screens.
-
-A draft edit stays local until it is published as a new version. The private run form and schedule always use the current published version. **Copy as template** makes a new draft with provider resource settings, previous form text and explicit send consent cleared.
-
-## Verify
-
-```sh
-npm run check
-npm test
-npx playwright install chromium
-npm run test:browser
-npm run build
-```
-
-The browser suite starts a separate Worker with a temporary D1 database. Set `RELAY_CAPTURE=1` to regenerate the screenshots. An existing compatible Chromium is selected automatically on Linux when available. Set `CHROMIUM_PATH` to override it.
-
-[Release evidence and outstanding live checks](docs/verification.md) · [Free deployment and connection setup](docs/deployment.md)
+[Architecture and hosting setup](docs/deployment.md) · [Verification and screenshots](docs/verification.md) · [Builder screenshot](docs/screenshots/builder.png)
