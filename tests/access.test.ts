@@ -40,7 +40,7 @@ describe('deployment access', () => {
         workflow_ref: 'example/relay/.github/workflows/relay-schedules.yml@refs/heads/main', nbf: now - 2, exp: now + 300, ...overrides,
       })).toString('base64url');
       const signature = await crypto.subtle.sign(signing, keys.privateKey, new TextEncoder().encode(`${head}.${data}`));
-      return new Request(audience, { method: 'POST', headers: { 'X-Relay-Scheduler-Token': `${head}.${data}.${Buffer.from(signature).toString('base64url')}` } });
+      return `${head}.${data}.${Buffer.from(signature).toString('base64url')}`;
     };
     expect(await schedulerAuthorized(await sign(), audience, '123', fake as typeof fetch)).toBe(true);
     expect(await schedulerAuthorized(await sign({ repository_id: '456' }), audience, '123', fake as typeof fetch)).toBe(false);

@@ -136,7 +136,10 @@ async function api(request: Request, env: Env, ctx: ExecutionContext, url: URL) 
   if (!['GET','POST','PUT','DELETE'].includes(method)) throw new HttpError('Method not allowed.', 405);
   if (method !== 'GET' && !allowWrite(request, env)) throw new HttpError('Open Relay from its website to make changes.', 403);
   if (route === 'scheduled' && method === 'POST') {
-    if (!env.SCHEDULER_REPOSITORY_ID || !await schedulerAuthorized(request, `${publicOrigin(request, env)}/api/scheduled`, env.SCHEDULER_REPOSITORY_ID)) {
+    const token = request.headers.get('Content-Type')?.includes('application/json')
+      ? (await payload<{ token?: unknown }>(request)).token
+      : undefined;
+    if (!env.SCHEDULER_REPOSITORY_ID || !await schedulerAuthorized(token, `${publicOrigin(request, env)}/api/scheduled`, env.SCHEDULER_REPOSITORY_ID)) {
       throw new HttpError('Scheduler authorization is required.', 401);
     }
     return json({ runsStarted: await scheduled(env, new Date(), 30) });

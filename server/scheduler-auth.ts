@@ -8,9 +8,8 @@ function parse(value: string) {
   return JSON.parse(new TextDecoder().decode(decode(value))) as Record<string, unknown>;
 }
 
-export async function schedulerAuthorized(request: Request, audience: string, repositoryId: string, fetcher = fetch) {
-  const token = request.headers.get('X-Relay-Scheduler-Token');
-  if (!token || token.length > 10_000) return false;
+export async function schedulerAuthorized(token: unknown, audience: string, repositoryId: string, fetcher = fetch) {
+  if (typeof token !== 'string' || !token || token.length > 10_000) return false;
   const parts = token.split('.');
   if (parts.length !== 3) return false;
   try {
