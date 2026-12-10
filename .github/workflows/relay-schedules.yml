@@ -28,23 +28,6 @@ jobs:
             -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
             "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=$audience" | jq -er '.value')
           echo "::add-mask::$jwt"
-          printf '%s' "$jwt" | node -e '
-            const token = require("node:fs").readFileSync(0, "utf8");
-            const [header, payload] = token.split(".").slice(0, 2).map(part => JSON.parse(Buffer.from(part, "base64url")));
-            const now = Date.now() / 1000;
-            console.log(JSON.stringify({
-              algorithm: header.alg === "RS256",
-              issuer: payload.iss === "https://token.actions.githubusercontent.com",
-              audience: payload.aud === process.env.RELAY_SCHEDULER_URL,
-              repository: String(payload.repository_id) === process.env.GITHUB_REPOSITORY_ID,
-              repositoryId: process.env.GITHUB_REPOSITORY_ID,
-              workflow: payload.workflow_ref === payload.repository + "/.github/workflows/relay-schedules.yml@refs/heads/main",
-              branch: payload.ref === "refs/heads/main",
-              event: ["schedule", "workflow_dispatch"].includes(payload.event_name),
-              expiry: typeof payload.exp === "number" && payload.exp > now && payload.exp < now + 600,
-              notBefore: typeof payload.nbf === "number" && payload.nbf <= now + 30
-            }));
-          '
           printf '%s' "$jwt" | jq -Rs '{token: .}' |
             curl --silent --show-error --fail-with-body --max-time 120 \
               -H 'Content-Type: application/json' --data-binary @- "$RELAY_SCHEDULER_URL"

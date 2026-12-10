@@ -1,7 +1,7 @@
 import { fixture, type Fields, type Graph, type Schedule } from '../src/graph';
 import { HttpError, beginRun, checkedGraph, draftGraph, getRun, retryRun, validId } from './engine';
 import { bounded, checkDiscordWebhook, connection, fixtureMode, googleToken, modelEnabled, putConnection, ProviderError, readiness, sheetTabs, tokenExchange, validWebhook, type Env } from './providers';
-import { schedulerAuthorized } from './scheduler-auth';
+import { verifySchedulerToken } from './scheduler-auth';
 import { allowWrite, hostedIdentity, publicOrigin } from './access';
 import { nextSchedule, scheduleSlot, validSchedule } from './schedule';
 
@@ -139,8 +139,11 @@ async function api(request: Request, env: Env, ctx: ExecutionContext, url: URL) 
     const token = request.headers.get('Content-Type')?.includes('application/json')
       ? (await payload<{ token?: unknown }>(request)).token
       : undefined;
-    if (!env.SCHEDULER_REPOSITORY_ID || !await schedulerAuthorized(token, `${publicOrigin(request, env)}/api/scheduled`, env.SCHEDULER_REPOSITORY_ID)) {
-      throw new HttpError('Scheduler authorization is required.', 401);
+    if (!env.SCHEDULER_REPOSITORY_ID) throw new HttpError('Scheduler is unavailable.', 503);
+    const verification = await verifySchedulerToken(token, `${publicOrigin(request, env)}/api/scheduled`, env.SCHEDULER_REPOSITORY_ID, env);
+    if (verification !== 'verified') {
+      if (verification === 'missing token') throw new HttpError('Scheduler authorization is required.', 401);
+      throw new HttpError(`Scheduler authorization failed (${verification}).`, verification === 'issuer keys unavailable' ? 503 : 401);
     }
     return json({ runsStarted: await scheduled(env, new Date(), 30) });
   }

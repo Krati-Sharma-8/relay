@@ -9,6 +9,7 @@ export interface Env {
   AUTH_MODE?: string;
   PUBLIC_ORIGIN?: string;
   SCHEDULER_REPOSITORY_ID?: string;
+  SCHEDULER_JWKS?: string;
   ALLOW_FIXTURE_OWNER?: string;
   OWNER_ACCESS_TOKEN?: string;
   SECRETS_KEY?: string;

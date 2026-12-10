@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { allowWrite, hostedIdentity } from '../server/access';
-import { schedulerAuthorized } from '../server/scheduler-auth';
+import { verifySchedulerToken } from '../server/scheduler-auth';
 import type { Env } from '../server/providers';
 
 const publicOrigin = 'https://relay.example.test';
@@ -42,9 +42,11 @@ describe('deployment access', () => {
       const signature = await crypto.subtle.sign(signing, keys.privateKey, new TextEncoder().encode(`${head}.${data}`));
       return `${head}.${data}.${Buffer.from(signature).toString('base64url')}`;
     };
-    expect(await schedulerAuthorized(await sign(), audience, '123', fake as typeof fetch)).toBe(true);
-    expect(await schedulerAuthorized(await sign({ repository_id: '456' }), audience, '123', fake as typeof fetch)).toBe(false);
-    expect(await schedulerAuthorized(await sign({ event_name: 'pull_request' }), audience, '123', fake as typeof fetch)).toBe(false);
-    expect(await schedulerAuthorized(await sign(), audience + '-other', '123', fake as typeof fetch)).toBe(false);
+    expect(await verifySchedulerToken(await sign(), audience, '123', {}, fake as typeof fetch)).toBe('verified');
+    expect(await verifySchedulerToken(await sign({ repository_id: '456' }), audience, '123', {}, fake as typeof fetch)).toBe('claims rejected');
+    expect(await verifySchedulerToken(await sign({ event_name: 'pull_request' }), audience, '123', {}, fake as typeof fetch)).toBe('claims rejected');
+    expect(await verifySchedulerToken(await sign(), audience + '-other', '123', {}, fake as typeof fetch)).toBe('claims rejected');
+    const unavailable = async () => new Response('', { status: 503 });
+    expect(await verifySchedulerToken(await sign(), audience, '123', { SCHEDULER_JWKS: JSON.stringify({ keys: [jwk] }) }, unavailable as typeof fetch)).toBe('verified');
   });
 });
