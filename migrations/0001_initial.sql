@@ -1,0 +1,12 @@
+CREATE TABLE sessions (id TEXT PRIMARY KEY, workspace TEXT NOT NULL, owner INTEGER NOT NULL DEFAULT 0, expires INTEGER NOT NULL);
+CREATE TABLE workflows (workspace TEXT NOT NULL, id TEXT NOT NULL, current INTEGER NOT NULL, PRIMARY KEY (workspace, id));
+CREATE TABLE versions (workspace TEXT NOT NULL, workflow TEXT NOT NULL, version INTEGER NOT NULL, graph TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY (workspace, workflow, version));
+CREATE TABLE runs (id TEXT PRIMARY KEY, workspace TEXT NOT NULL, workflow TEXT NOT NULL, version INTEGER, graph TEXT NOT NULL, input TEXT NOT NULL, mode TEXT NOT NULL, state TEXT NOT NULL, created INTEGER NOT NULL, finished INTEGER, error TEXT);
+CREATE INDEX runs_by_workspace ON runs(workspace, created DESC);
+CREATE TABLE steps (run TEXT NOT NULL REFERENCES runs(id) ON DELETE CASCADE, node TEXT NOT NULL, state TEXT NOT NULL, output TEXT, receipt TEXT, error TEXT, PRIMARY KEY(run, node));
+CREATE TABLE notes (id TEXT PRIMARY KEY, workspace TEXT NOT NULL, run TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, created INTEGER NOT NULL);
+CREATE INDEX notes_by_workspace ON notes(workspace, created DESC);
+CREATE TABLE connections (workspace TEXT NOT NULL, provider TEXT NOT NULL, encrypted TEXT NOT NULL, PRIMARY KEY(workspace, provider));
+CREATE TABLE schedules (workspace TEXT NOT NULL, workflow TEXT NOT NULL, days TEXT NOT NULL, time TEXT NOT NULL, zone TEXT NOT NULL, active INTEGER NOT NULL, PRIMARY KEY(workspace, workflow));
+CREATE TABLE schedule_claims (workspace TEXT NOT NULL, workflow TEXT NOT NULL, slot TEXT NOT NULL, PRIMARY KEY(workspace, workflow, slot));
+CREATE TABLE ai_usage (day TEXT NOT NULL, workspace TEXT NOT NULL, units INTEGER NOT NULL, PRIMARY KEY(day, workspace));

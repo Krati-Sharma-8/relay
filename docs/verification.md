@@ -1,0 +1,42 @@
+# Relay release verification
+
+The clean-session browser journey starts from the workspace, edits the fixture to say Monday, checks all three destination payloads, saves and reopens a draft, publishes version 1, runs its private form, and opens the saved note and history. All test inputs and provider references in the screenshots are synthetic.
+
+| Command | Result |
+| --- | --- |
+| `npm ci` | Lockfile installation verified |
+| `npm run check` | TypeScript passed |
+| `npm test` | 20 passed, 0 failed |
+| `RELAY_CAPTURE=1 npm run test:browser` | 7 passed, 0 failed in Chromium |
+| `npm run build` | Production assets built |
+
+## Scenario evidence
+
+| Scenario | Observed behavior |
+| --- | --- |
+| Creative composition | Created a blank workflow, branched one text input, made a two-field join, used a keyboard mapping, duplicated a formatter, removed a note destination, renamed the source field, saved, reloaded and previewed the joined output. |
+| Fan-out | A single executed AI step fed each destination. Changing Friday to Monday updated Discord, Gmail, Notes and an additional Sheets row, each with its own payload. |
+| Partial retry | Gmail rejected a draft while Discord and Notes completed. Retry passed after switching the Gmail fixture back to success. The original AI step, Discord receipt and note set were identical before and after retry. An unknown delivery required the destination checkbox. |
+| Preview boundary | The fixture contract recorded zero Discord posts, Gmail drafts or sends, sheet appends and Notes writes. Public requests to owner-only routes were rejected. |
+| Save and publish | A draft edit continued to run the published v1 graph. Publishing v2 changed the transformation and removed Gmail. The template-copy test cleared old inputs and destination credentials. |
+| Scheduling | The local Worker cron handler ran without browser tabs, deduplicated replayed ticks, honored an India timezone boundary, used the published snapshot, skipped empty rows, recorded Gmail rejection beside successful Discord, and resumed after pause. The successful digest recorded fixture receipt `fixture-discord`. |
+| Privacy and limits | Verified oversized input, invalid graph mappings, atomic reservations under contention, workspace-scoped note and run access, encrypted connection storage, and grant refresh behavior. |
+| Visual review | Captured layouts at 1440 and 390 pixels. Long step names wrap at desktop size. Mobile renders an ordered list and a full-width settings sheet. |
+
+## Provider verification
+
+| Provider or platform | Status | Outstanding check |
+| --- | --- | --- |
+| Workers AI text | Fixture-tested only | On an authorized Workers Free account, preview changed facts and confirm the requested sections and account quota. |
+| Google Docs and transcript documents | Fixture-tested only | Authorize the Google files grant, select a designated Doc in Picker and compare extracted text. |
+| Google Sheets read and append | Fixture-tested only | Select a designated sheet and tab, read a dated row and confirm one literal append in the test tab. |
+| Gmail draft | Fixture-tested only | Authorize an invited Gmail tester and check the resulting artifact in Drafts. |
+| Gmail send | Fixture-tested only | Obtain authorization for a designated test recipient, opt in on the published step, and confirm one message. |
+| Discord | Fixture-tested only | Configure a designated webhook and verify one message and a redacted provider receipt. |
+| Scheduled deployment | Local Worker verified | Activate a cadence and verify receipt delivery with the browser closed on an authorized Cloudflare deployment. |
+
+No Cloudflare account, Google tester account or Discord webhook was available for a live provider run. There are no live provider receipts. Chromium exercised the local Worker. A Cloudflare-hosted public URL was not deployed or exercised.
+
+## Screenshots
+
+[Workspace](screenshots/workspace.png) · [Builder and selected AI step](screenshots/builder.png) · [Destination preview](screenshots/destination-preview.png) · [Partial Gmail failure](screenshots/partial-failure.png) · [Mobile workspace](screenshots/mobile-workspace.png) · [Mobile settings](screenshots/mobile-settings.png)

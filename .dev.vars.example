@@ -1,0 +1,9 @@
+# npm run dev supplies isolated fixture values automatically.
+# On a deployed Worker, use "wrangler secret put" for credentials.
+# Keep the real .dev.vars file out of version control.
+OWNER_ACCESS_TOKEN=
+SECRETS_KEY=
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+GOOGLE_PICKER_KEY=
+GOOGLE_PROJECT_NUMBER=

@@ -1,0 +1,16 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "relay-studio",
+  "main": "server/index.ts",
+  "compatibility_date": "2025-08-01",
+  "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "single-page-application", "run_worker_first": ["/api/*"] },
+  "d1_databases": [{ "binding": "DB", "database_name": "relay", "database_id": "00000000-0000-4000-8000-000000000001" }],
+  "triggers": { "crons": ["* * * * *"] },
+  "ai": { "binding": "AI" },
+  "vars": {
+    "PROVIDER_MODE": "fixture", "ALLOW_FIXTURE_OWNER": "false",
+    "AI_VISITOR_DAILY": "3", "AI_SHARED_DAILY": "30", "AI_OWNER_RESERVE": "8",
+    "MAX_NODES": "20", "MAX_AI_NODES": "3", "MAX_INPUT_CHARS": "12000", "AI_OUTPUT_TOKENS": "450",
+    "MAX_ACTIVE_SCHEDULES": "2", "MAX_CONCURRENT_RUNS": "3", "HISTORY_DAYS": "14"
+  }
+}

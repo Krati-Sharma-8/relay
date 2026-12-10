@@ -1,0 +1,33 @@
+{
+  "name": "relay-studio",
+  "version": "1.0.0",
+  "description": "Visual workflow studio for repeatable team tasks",
+  "scripts": {
+    "test": "vitest run",
+    "build": "vite build",
+    "check": "tsc --noEmit",
+    "test:browser": "playwright test",
+    "db:local": "wrangler d1 migrations apply relay --local",
+    "dev": "npm run build && npm run db:local && wrangler dev --local --ip 0.0.0.0 --port 3000 --var ALLOW_FIXTURE_OWNER:true --var SECRETS_KEY:cmVsYXktbG9jYWwtZml4dHVyZS1rZXktMzJiLXNhZmU=",
+    "deploy": "npm run build && wrangler deploy"
+  },
+  "type": "module",
+  "dependencies": {
+    "@xyflow/react": "^13.0.3",
+    "lucide-react": "^1.89.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261208.1",
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.172.1"
+  }
+}
