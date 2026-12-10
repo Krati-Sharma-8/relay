@@ -13,11 +13,11 @@ concurrency:
 
 jobs:
   tick:
-    if: vars.RELAY_SCHEDULER_URL != ''
+    if: github.repository == 'Krati-Sharma-8/relay' || vars.RELAY_SCHEDULER_URL != ''
     runs-on: ubuntu-latest
     timeout-minutes: 4
     env:
-      RELAY_SCHEDULER_URL: ${{ vars.RELAY_SCHEDULER_URL }}
+      RELAY_SCHEDULER_URL: ${{ vars.RELAY_SCHEDULER_URL || 'https://relay-workflow-studio.aridpin2.chatgpt.site/api/scheduled' }}
     steps:
       - name: Run due workflows
         shell: bash

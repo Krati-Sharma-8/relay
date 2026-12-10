@@ -2,6 +2,8 @@
 
 Relay is a visual workflow studio for work you repeat. Start with meeting notes, shape one recap for different destinations, and save the workflow to run again.
 
+**[Open the live Relay website](https://relay-workflow-studio.aridpin2.chatgpt.site/)**
+
 ![Relay workspace](docs/screenshots/workspace.png)
 
 ## Try it in two minutes
@@ -22,6 +24,8 @@ Relay is a visual workflow studio for work you repeat. Start with meeting notes,
 
 Use the **Meeting follow-up** template to try different destinations. You can remove Gmail or another destination while editing. Steps with available destinations can finish even if another step fails. Find the failed step in **Run history** to retry it after connecting the destination.
 
+The hosted demo uses a built-in recap. Google Docs, Sheets, and Gmail previews use sample inputs or destinations. Live Google actions need a configured Google OAuth project.
+
 ## Run Relay locally
 
 Use Node.js 24 and npm.
@@ -41,6 +45,6 @@ Open http://localhost:3000. The dev app starts with synthetic data and test conn
 - **Delivery** distinguishes write-free preview from published runs. Discord webhooks are verified and encrypted, Gmail sending is opt-in, and Sheets writes use literal values.
 - **Scheduling** supports timezone-aware weekday schedules with deduplication. On hosted deployments without native cron, a repository-scoped GitHub Actions identity can trigger due runs.
 
-Run `npm run check`, `npm test`, and `npm run test:browser` to exercise the release. Playwright uses an installed Chromium or its own Chromium download.
+Run `npm run check`, `npm test`, and `npm run test:browser` to exercise the release. Playwright uses an installed Chromium or its own Chromium download. The hosted Worker is built with `npm run build:site`.
 
 [Architecture and hosting setup](docs/deployment.md) · [Verification and screenshots](docs/verification.md) · [Builder screenshot](docs/screenshots/builder.png)

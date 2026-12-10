@@ -1,4 +1,29 @@
-# Deploy Relay on Cloudflare Free
+# Relay architecture and deployment
+
+## Hosted release
+
+The public release uses a managed Worker with a D1 database and platform sign-in. Guest previews execute against the same graph engine as published runs. Sign-in gives each account its own drafts, templates, published versions, runs, notes and connections. The hosted release uses the built-in recap and supports live Discord delivery through a workspace webhook.
+
+1. Run `npm ci` and `npm run build:site` to produce `dist/server/index.js` and the database migrations under `dist/drizzle`.
+2. Register a Site and set its project ID in `.openai/hosting.json`. Use `DB` as the D1 binding. Set `PUBLIC_ORIGIN` to that release’s exact HTTPS origin and set `SECRETS_KEY` to 32 random bytes encoded in base64 through the hosting secret manager.
+3. Publish the Worker and migrations through the Site’s version tools. Package paths relative to the project root. For example, `tar --format=ustar --hard-dereference -czf relay-release.tar.gz .openai dist/server dist/.openai dist/drizzle -C dist drizzle`.
+4. The public repository’s schedule workflow checks the hosted endpoint every five minutes. For a separate deployment, set `SCHEDULER_REPOSITORY_ID` to its GitHub numeric repository ID and set its Actions variable `RELAY_SCHEDULER_URL` to the new Site’s `/api/scheduled` endpoint. The Worker verifies the repository-scoped GitHub OIDC token. GitHub may delay scheduled jobs, so Relay checks the previous 30 minutes and claims each local-time slot once.
+5. Set the Google OAuth variables below only when a Google test project and callback are available. The homepage and built-in workflows work before you add those variables.
+
+[Open the hosted Relay release](https://relay-workflow-studio.aridpin2.chatgpt.site/)
+
+### Request and data flow
+
+| Layer | Responsibility |
+| --- | --- |
+| React + React Flow | Typed graph editor, step mappings, generated forms and run status |
+| Worker | Same-origin request validation, platform identity, workspace scoping and provider adapters |
+| D1 | Drafts, templates, version snapshots, runs, step results, encrypted connections, notes and schedule claims |
+| GitHub Actions | OIDC-authorized timer for hosted weekday runs |
+
+The Worker checks a configured external origin for writes behind a reverse proxy. Platform identity arrives from the trusted hosting gateway, and the Worker scopes records to its stable user ID. Host mode supplies a separate built-in recap and never exposes the local test workspace. The independent Cloudflare deployment below can use Workers AI and uses its own owner access token.
+
+## Self-host on Cloudflare Free
 
 The Worker serves the frontend and API on its provider subdomain. D1 stores published versions, runs, notes, encrypted connections and schedule claims. The scheduled handler runs on the server and has no dependency on an open browser.
 

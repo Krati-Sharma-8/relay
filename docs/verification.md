@@ -6,9 +6,9 @@ The clean-session browser journey starts from the workspace, edits the fixture t
 | --- | --- |
 | `npm ci` | Lockfile installation verified |
 | `npm run check` | TypeScript passed |
-| `npm test` | 20 passed, 0 failed |
-| `RELAY_CAPTURE=1 npm run test:browser` | 7 passed, 0 failed in Chromium |
-| `npm run build` | Production assets built |
+| `npm test` | 25 passed, 0 failed |
+| `npm run test:browser` | 8 passed, 0 failed in Chromium |
+| `npm run build:site` | Production Worker and migrations packaged |
 
 ## Scenario evidence
 
@@ -20,7 +20,8 @@ The clean-session browser journey starts from the workspace, edits the fixture t
 | Preview boundary | The fixture contract recorded zero Discord posts, Gmail drafts or sends, sheet appends and Notes writes. Public requests to owner-only routes were rejected. |
 | Save and publish | A draft edit continued to run the published v1 graph. Publishing v2 changed the transformation and removed Gmail. The template-copy test cleared old inputs and destination credentials. |
 | Scheduling | The local Worker cron handler ran without browser tabs, deduplicated replayed ticks, honored an India timezone boundary, used the published snapshot, skipped empty rows, recorded Gmail rejection beside successful Discord, and resumed after pause. The successful digest recorded fixture receipt `fixture-discord`. |
-| Privacy and limits | Verified oversized input, invalid graph mappings, atomic reservations under contention, workspace-scoped note and run access, encrypted connection storage, and grant refresh behavior. |
+| Privacy and limits | Verified oversized input, invalid graph mappings, atomic reservations, workspace isolation, encrypted connection storage, and grant refresh. Saved drafts and templates were available to the same account in a fresh browser session. |
+| Reverse proxy | Verified preview, sign-in, and publish with the configured external origin. A foreign origin and forged proxy headers were rejected. |
 | Visual review | Captured layouts at 1440 and 390 pixels. Long step names wrap at desktop size. Mobile renders an ordered list and a full-width settings sheet. |
 
 ## Provider verification
@@ -35,7 +36,9 @@ The clean-session browser journey starts from the workspace, edits the fixture t
 | Discord | Fixture-tested only | Configure a designated webhook and verify one message and a redacted provider receipt. |
 | Scheduled deployment | Local Worker verified | Activate a cadence and verify receipt delivery with the browser closed on an authorized Cloudflare deployment. |
 
-No Cloudflare account, Google tester account or Discord webhook was available for a live provider run. There are no live provider receipts. Chromium exercised the local Worker. A Cloudflare-hosted public URL was not deployed or exercised.
+The public Site deployment served the homepage, client assets, and database-backed guest API. A public preview with Monday in place of Friday returned the three updated destination payloads. The platform sign-in route returned an authorization redirect. Guest attempts to publish or start real delivery were denied, including a request with forged platform identity headers. The signed-in workflow was exercised with a local test identity. Hosted account verification requires completing the external sign-in flow.
+
+Google tester accounts, a designated Discord test webhook, and a Workers AI account were unavailable for live provider receipts. The public deployment uses the built-in recap and exposes Discord setup for signed-in users. [Live website](https://relay-workflow-studio.aridpin2.chatgpt.site/)
 
 ## Screenshots
 
